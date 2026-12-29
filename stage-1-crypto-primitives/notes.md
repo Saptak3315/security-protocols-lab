@@ -16,3 +16,22 @@
 - Inspect certificate subject, issuer, and expiration dates:
 
   `openssl s_client -connect github.com:443 </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates`
+
+## Stage 1.2: AES-GCM Nonce Reuse Attack
+
+### Why It Breaks
+
+- AES-GCM encryption uses a counter-mode keystream: `Ciphertext = Plaintext XOR Keystream(Key, Nonce)`.
+- Reusing the same `(Key, Nonce)` pair reuses the keystream.
+- XORing two ciphertexts cancels the keystream:
+  `C1 XOR C2 = P1 XOR P2`
+- An attacker can use **crib-dragging** (guessing likely words or headers) to infer plaintexts without knowing the secret key.
+
+### Real-World Fix
+
+- Never reuse a `(Key, Nonce)` pair.
+- Use a strict packet counter (as in TLS 1.3 and WireGuard) and automatic key rotation.
+
+### Script
+
+- `aes_gcm_nonce_reuse.py` — demonstrates recovering a plaintext from `C1 XOR C2` using a known crib.
